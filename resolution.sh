@@ -7,15 +7,20 @@
 get_available_resolutions() {
     local link="$1"
     
-    $PYTHON_CMD -m yt_dlp \
-        $YT_COOKIE_OPT \
-        --no-check-certificate \
-        --print "%(formats.:)j" \
-        "$link" 2>/dev/null | \
-        $PYTHON_CMD -c "
-import sys, json
+    $PYTHON_CMD -c "
+import sys, json, subprocess
+
+link = '''$link'''
+cookie_opt = '''$YT_COOKIE_OPT'''.strip()
+
+cmd = ['${PYTHON_CMD}', '-m', 'yt_dlp', '--no-check-certificate', '--print', '%(formats.:)j']
+if cookie_opt:
+    cmd.extend(cookie_opt.split())
+cmd.append(link)
+
 try:
-    data = json.load(sys.stdin)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    data = json.loads(result.stdout)
     res_set = set()
     for fmt in data:
         if fmt.get('vcodec') != 'none' and fmt.get('height'):
@@ -24,12 +29,13 @@ try:
             ext = fmt.get('ext', 'mp4')
             has_audio = fmt.get('acodec') != 'none'
             audio_note = ' + Audio' if has_audio else ' (Merge)'
-            res_set.add((height, f'{height}p{f\"@{fps}fps\" if fps and fps > 30 else \"\"} [{ext.upper()}]{audio_note}'))
+            fps_str = f'@{fps}fps' if fps and fps > 30 else ''
+            res_set.add((height, f'{height}p{fps_str} [{ext.upper()}]{audio_note}'))
     for item in sorted(res_set, key=lambda x: x[0], reverse=True):
         print(item[1])
-except:
+except Exception as e:
     pass
-"
+" 2>/dev/null
 }
 
 select_resolution() {

@@ -5,11 +5,6 @@
 # ============================================================
 
 setup_dirs() {
-    if [ "$PLATFORM" == "termux" ] && [ ! -d "/sdcard/Download" ]; then
-        echo "[!] Meminta izin akses storage..."
-        termux-setup-storage
-        sleep 3
-    fi
     mkdir -p "$PHOTO_DIR" "$VIDEO_DIR" "$MUSIC_DIR" "$TERABOX_DIR" "$BATCH_DIR"
 }
 
@@ -91,8 +86,8 @@ header() {
     echo -e "                                BY: NZR"
     
     if [ "$PLATFORM" == "termux" ]; then
-        AVAIL_MB=$(df /sdcard | awk 'NR==2 {printf "%.0f", $4/1024}')
-        echo -e "\033[0;37m  Storage: ${AVAIL_MB} MB\033[0m"
+        AVAIL_MB=$(df /sdcard 2>/dev/null | awk 'NR==2 {printf "%.0f", $4/1024}')
+        [ -n "$AVAIL_MB" ] && echo -e "\033[0;37m  Storage: ${AVAIL_MB} MB\033[0m"
     fi
     
     if [ -n "$YT_COOKIE_OPT" ]; then
@@ -104,11 +99,8 @@ header() {
 }
 
 run_ytdlp() {
-    $PYTHON_CMD -m yt_dlp \
-        $YT_COOKIE_OPT \
-        --progress \
-        --newline \
-        "$@"
+    local opts=("$@")
+    $PYTHON_CMD -m yt_dlp "${opts[@]}"
 }
 
 media_scan() {
