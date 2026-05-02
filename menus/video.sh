@@ -39,7 +39,6 @@ download_youtube_video() {
         return
     fi
     
-    echo ""
     echo -e "\033[1;36m[INFO] Memulai unduhan [$SELECTED_LABEL]...\033[0m"
 
     run_ytdlp \
@@ -62,7 +61,6 @@ download_tiktok() {
     check_storage || return
     read -p "Masukkan Link TikTok: " link
     validate_url "$link" || return
-    echo ""
     echo -e "\033[1;36m[INFO] Mengunduh TikTok tanpa watermark...\033[0m"
 
     run_ytdlp \
@@ -92,7 +90,6 @@ download_bilibili() {
         return
     fi
     
-    echo ""
     echo -e "\033[1;36m[INFO] Mengunduh BiliBili [$SELECTED_LABEL]...\033[0m"
     cd "$VIDEO_DIR"
 
@@ -121,7 +118,6 @@ download_instagram() {
     check_storage || return
     read -p "Masukkan Link Instagram: " link
     validate_url "$link" || return
-    echo ""
     echo " 1. Foto/Carousel (gallery-dl)"
     echo " 2. Video/Reels   (yt-dlp)"
     echo " 3. Story         (gallery-dl)"
@@ -173,7 +169,6 @@ download_facebook() {
         return
     fi
     
-    echo ""
     echo -e "\033[1;36m[INFO] Mengunduh video Facebook [$SELECTED_LABEL]...\033[0m"
 
     run_ytdlp \
@@ -202,7 +197,6 @@ download_twitter() {
         return
     fi
     
-    echo ""
     echo -e "\033[1;36m[INFO] Mengunduh video Twitter/X [$SELECTED_LABEL]...\033[0m"
 
     run_ytdlp \
@@ -224,29 +218,27 @@ download_universal_video() {
     
     read -p "Masukkan Link Video: " link
     validate_url "$link" || return
-    
-    echo ""
+
     echo -e "\033[1;33m[INFO] Mengecek info video...\033[0m"
-    
-    local video_title=$($PYTHON_CMD -m yt_dlp --no-check-certificate --skip-download --print "%(title)s" "$link" 2>/dev/null)
-    local video_duration=$($PYTHON_CMD -m yt_dlp --no-check-certificate --skip-download --print "%(duration_string)s" "$link" 2>/dev/null)
-    
+
+    local video_info=$($PYTHON_CMD -m yt_dlp --no-check-certificate --skip-download --print "%(title)s|%(duration_string)s" "$link" 2>/dev/null)
+    local video_title=$(echo "$video_info" | cut -d'|' -f1)
+    local video_duration=$(echo "$video_info" | cut -d'|' -f2)
+
     echo -e "\033[1;36m╔══════════════════════════════════════╗\033[0m"
     printf  "\033[1;36m║\033[0m  Judul  : %-28s\033[1;36m║\033[0m\n" "${video_title:-Unknown}"
     printf  "\033[1;36m║\033[0m  Durasi : %-28s\033[1;36m║\033[0m\n" "${video_duration:-Unknown}"
     echo -e "\033[1;36m╚══════════════════════════════════════╝\033[0m"
-    echo ""
-    
+
     select_resolution "$link" "PILIH RESOLUSI UNIVERSAL"
-    
+
     if [ "$SELECTED_RES" = "AUDIO" ]; then
-        echo ""
         echo -e "\033[1;36m[INFO] Memulai unduhan audio MP3...\033[0m"
         run_ytdlp --ignore-errors --no-check-certificate \
             -x --audio-format mp3 --audio-quality 0 \
             --embed-thumbnail --add-metadata \
             -o "$MUSIC_DIR/%(title)s.%(ext)s" "$link"
-        
+
         if [ $? -eq 0 ]; then
             log_activity "Universal Audio: $link"
             media_scan "$MUSIC_DIR"
@@ -256,16 +248,13 @@ download_universal_video() {
         fi
         return
     fi
-    
-    echo ""
+
     echo -e "\033[1;33m[INFO] Resolusi: $SELECTED_LABEL\033[0m"
-    
-    echo ""
     echo -e "\033[1;33m--- PILIH DURASI ---\033[0m"
     echo " Format: MM.SS (contoh: 00.59)"
     echo " Tekan [Enter] untuk full video"
     read -p "Durasi Awal [MM.SS]: " start_time
-    
+
     local START_OPT=""
     if [ -n "$start_time" ]; then
         if [[ "$start_time" =~ ^[0-9]{1,2}\.[0-9]{2}$ ]]; then
@@ -277,10 +266,10 @@ download_universal_video() {
             echo -e "\033[1;31m[WARNING] Format salah! Full video.\033[0m"
         fi
     fi
-    
+
     echo ""
     read -p "Durasi Akhir [MM.SS]: " end_time
-    
+
     local END_OPT=""
     if [ -n "$end_time" ]; then
         if [[ "$end_time" =~ ^[0-9]{1,2}\.[0-9]{2}$ ]]; then
@@ -290,7 +279,7 @@ download_universal_video() {
             echo -e "\033[0;32m[OK] End: ${min}:${sec}\033[0m"
         fi
     fi
-    
+
     local SECTION_OPT=""
     if [ -n "$START_OPT" ] && [ -n "$END_OPT" ]; then
         local start_clean=$(echo "$START_OPT" | sed 's/--download-sections \*//; s/-$//')
@@ -300,10 +289,9 @@ download_universal_video() {
     elif [ -n "$END_OPT" ]; then
         SECTION_OPT="--download-sections *0:00-${END_OPT}"
     fi
-    
-    echo ""
+
     echo -e "\033[1;36m[INFO] Memulai unduhan...\033[0m"
-    
+
     if [ -n "$SECTION_OPT" ]; then
         echo -e "\033[0;37m[MODE] Trim video\033[0m"
         run_ytdlp --ignore-errors --no-check-certificate \
@@ -321,7 +309,7 @@ download_universal_video() {
             -o "$VIDEO_DIR/%(title)s.%(ext)s" \
             "$link"
     fi
-    
+
     if [ $? -eq 0 ]; then
         log_activity "Universal [$SELECTED_LABEL]: $link"
         media_scan "$VIDEO_DIR"
